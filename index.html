@@ -1,0 +1,2258 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>MB VIP 75s - admin @thanhnhatx</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #070b14;
+      color: #f8fafc;
+      overscroll-behavior: none;
+    }
+
+    #game-frame {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      border: 0;
+      z-index: 1;
+      background: #070b14;
+    }
+
+    #robot-widget {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 8px) + 8px);
+      right: calc(env(safe-area-inset-right, 8px) + 8px);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #robot-bubble {
+      background: rgba(15, 23, 42, 0.96);
+      border: 1.5px solid rgba(56, 189, 248, 0.88);
+      color: #f8fafc;
+      padding: 6px 10px;
+      border-radius: 12px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.7);
+      text-align: center;
+      pointer-events: none;
+      min-width: 228px;
+      max-width: 342px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    #robot-bubble.win {
+      border-color: rgba(34, 197, 94, 0.95);
+      background: rgba(20, 83, 45, 0.96);
+    }
+
+    #robot-bubble.lose {
+      border-color: rgba(239, 68, 68, 0.95);
+      background: rgba(127, 29, 29, 0.96);
+    }
+
+    #robot-bubble.noisy {
+      border-color: rgba(251, 191, 36, 0.95);
+    }
+
+    #robot-bubble.skip {
+      border-color: rgba(245, 158, 11, 0.95);
+      background: rgba(69, 26, 3, 0.95);
+    }
+
+    .bubble-issue {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      color: #38bdf8;
+      line-height: 1.15;
+      margin-bottom: 2px;
+    }
+
+    #robot-bubble.win .bubble-issue { color: #86efac; }
+    #robot-bubble.lose .bubble-issue { color: #fca5a5; }
+    #robot-bubble.skip .bubble-issue { color: #fcd34d; }
+
+    .bubble-pred {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #fde047;
+      line-height: 1.2;
+    }
+
+    #robot-bubble.win .bubble-pred { color: #bbf7d0; }
+    #robot-bubble.lose .bubble-pred { color: #fecaca; }
+    #robot-bubble.skip .bubble-pred { color: #fbbf24; }
+
+    .bubble-pattern {
+      font-size: 10px;
+      font-weight: 700;
+      color: #93c5fd;
+      margin-top: 2px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bubble-sub {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #robot-bubble.win .bubble-pattern { color: #dcfce7; }
+    #robot-bubble.lose .bubble-pattern { color: #fee2e2; }
+
+    .bot-controls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #robot-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(56, 189, 248, 0.9);
+      background: radial-gradient(circle at 30% 25%, #38bdf8, #1d4ed8 65%, #0f172a);
+      box-shadow: 0 8px 22px rgba(2, 132, 199, 0.55);
+      cursor: grab;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: robotFloat 2.6s ease-in-out infinite;
+    }
+
+    #robot-btn.dragging {
+      animation: none;
+      cursor: grabbing;
+      transform: scale(1.05);
+    }
+
+    #robot-btn:active {
+      transform: scale(0.94);
+    }
+
+    #history-toggle-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.8px solid rgba(250, 204, 21, 0.88);
+      background: rgba(15, 23, 42, 0.95);
+      color: #fde047;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #history-toggle-btn:active {
+      transform: scale(0.92);
+    }
+
+    #history-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #22c55e;
+      color: #052e16;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @keyframes robotFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+
+    .robot-svg {
+      width: 42px;
+      height: 42px;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .robot-antenna-tip {
+      animation: blinkTip 1.4s infinite alternate;
+    }
+
+    @keyframes blinkTip {
+      0% { fill: #facc15; }
+      100% { fill: #22c55e; }
+    }
+
+    .robot-eye {
+      transform-origin: center;
+      animation: eyeBlink 3.6s infinite;
+    }
+
+    @keyframes eyeBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.12); }
+    }
+
+    #history-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 8px;
+      padding-bottom: calc(env(safe-area-inset-bottom, 8px) + 8px);
+    }
+
+    #history-modal.hidden {
+      display: none;
+    }
+
+    .history-sheet {
+      width: 100%;
+      max-width: 560px;
+      max-height: 92dvh;
+      background: #0f172a;
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 10px 12px;
+      background: #1e293b;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .sheet-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .sheet-title span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sheet-actions {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .sheet-btn {
+      padding: 6px 8px;
+      min-height: 32px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #0f172a;
+      color: #e2e8f0;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .sheet-btn:active {
+      transform: scale(0.95);
+    }
+
+    .sheet-btn.danger {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .sheet-btn.active-lock {
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.55);
+      background: rgba(20, 83, 45, 0.45);
+    }
+
+    .diag-bar {
+      padding: 6px 12px;
+      font-size: 10.5px;
+      color: #93c5fd;
+      background: rgba(15, 23, 42, 0.98);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .p15-box {
+      padding: 10px 12px;
+      background: #091224;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .p15-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .p15-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #38bdf8;
+      letter-spacing: 0.2px;
+    }
+
+    .p15-verdict {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+    }
+
+    .p15-verdict.follow {
+      background: rgba(34, 197, 94, 0.2);
+      color: #4ade80;
+      border: 1px solid rgba(74, 222, 128, 0.55);
+    }
+
+    .p15-verdict.skip {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+      border: 1px solid rgba(248, 113, 113, 0.55);
+    }
+
+    .p15-verdict.caution {
+      background: rgba(250, 204, 21, 0.18);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.55);
+    }
+
+    .p15-metrics {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      color: #e2e8f0;
+      flex-wrap: wrap;
+    }
+
+    .p15-combo-banner {
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      font-size: 11px;
+      color: #fde047;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .p15-reason {
+      font-size: 10.5px;
+      color: #94a3b8;
+      line-height: 1.35;
+    }
+
+    .p15-dots {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .p15-dot {
+      min-width: 22px;
+      height: 20px;
+      padding: 0 4px;
+      border-radius: 5px;
+      font-size: 9.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .p15-dot.w {
+      background: rgba(34, 197, 94, 0.22);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.5);
+    }
+
+    .p15-dot.l {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+    }
+
+    .road-strip-box {
+      padding: 7px 12px;
+      background: #09101f;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .road-strip-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+
+    .road-strip-dots {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .dot-bead {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 10px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .dot-tai {
+      background: rgba(239, 68, 68, 0.24);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.65);
+    }
+
+    .dot-xiu {
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.65);
+    }
+
+    .summary-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 8px 12px;
+      background: #0b1120;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      text-align: center;
+    }
+
+    .sum-item {
+      background: rgba(30, 41, 59, 0.78);
+      border-radius: 10px;
+      padding: 6px 4px;
+    }
+
+    .sum-label {
+      font-size: 9.5px;
+      color: #94a3b8;
+    }
+
+    .sum-val {
+      font-size: 13.5px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .sum-win { color: #4ade80; }
+    .sum-lose { color: #f87171; }
+    .sum-rate { color: #fde047; }
+    .sum-streak { color: #38bdf8; }
+
+    .history-list {
+      padding: 10px 12px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .hist-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 12px;
+    }
+
+    .hist-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .hist-issue {
+      font-weight: 800;
+      color: #38bdf8;
+      font-size: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hist-pattern-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      color: #fde047;
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.3);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    .hist-detail {
+      font-size: 11px;
+      color: #e2e8f0;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .hist-badge {
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .badge-win {
+      background: rgba(34, 197, 94, 0.22);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+
+    .badge-lose {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 12px;
+      padding: 22px 8px;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <iframe
+    id="game-frame"
+    src="about:blank"
+    allow="fullscreen; autoplay; clipboard-write"
+  ></iframe>
+
+  <div id="robot-widget">
+    <div id="robot-bubble">
+      <div class="bubble-issue">#-- • Bóng 4</div>
+      <div class="bubble-pred">Dự đoán: --</div>
+      <div class="bubble-pattern">tt vip</div>
+      <div class="bubble-sub">Đang....</div>
+    </div>
+
+    <div class="bot-controls-row">
+      <button id="history-toggle-btn" title="admin @thanhnhatx" aria-label="Xem kho mẫu API, thống kê 5-10 phiên & lịch sử">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M12 7v5l4 2" />
+        </svg>
+        <span id="history-badge">0</span>
+      </button>
+
+      <button id="robot-btn" title="Kéo để di chuyển trên màn hình" aria-label="Kéo để di chuyển robot">
+        <svg class="robot-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="32" y1="6" x2="32" y2="15" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round" />
+          <circle class="robot-antenna-tip" cx="32" cy="5" r="4" fill="#facc15" />
+          <rect x="7" y="24" width="6" height="14" rx="3" fill="#38bdf8" />
+          <rect x="51" y="24" width="6" height="14" rx="3" fill="#38bdf8" />
+          <rect x="13" y="15" width="38" height="32" rx="11" fill="#0f172a" stroke="#e0f2fe" stroke-width="2.5" />
+          <rect x="18" y="21" width="28" height="18" rx="6" fill="#020617" />
+          <circle class="robot-eye" cx="26" cy="30" r="3.6" fill="#38bdf8" />
+          <circle class="robot-eye" cx="38" cy="30" r="3.6" fill="#38bdf8" />
+          <path d="M26 35.5C28 37.2 36 37.2 38 35.5" stroke="#22c55e" stroke-width="2.2" stroke-linecap="round" />
+          <rect x="24" y="49" width="16" height="6" rx="3" fill="#38bdf8" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="history-modal" class="hidden">
+    <div class="history-sheet">
+      <div class="sheet-header">
+        <div class="sheet-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M12 7v5l4 2" />
+          </svg>
+          <span>MB 75s</span>
+        </div>
+        <div class="sheet-actions">
+          <button id="toggle-safe-lock-btn" class="sheet-btn active-lock">Lọc: BẬT</button>
+          <button id="export-bank-btn" class="sheet-btn" title="Sao chép kho mẫu API">Lưu mẫu</button>
+          <button id="clear-history-btn" class="sheet-btn danger">Reset</button>
+          <button id="close-history-btn" class="sheet-btn">Đóng</button>
+        </div>
+      </div>
+
+      <div id="diag-bar" class="diag-bar">API: Đang kiểm tra</div>
+
+      <div class="p15-box">
+        <div class="p15-top">
+          <span class="p15-title">XS 75s • REGIME & PHASE ENGINE (5-10P)</span>
+          <span id="p15-verdict" class="p15-verdict caution">CHỜ...</span>
+        </div>
+        <div id="p15-metrics" class="p15-metrics">
+          <span>Đúng/Sai: --</span>
+          <span>Bắt T/X: --</span>
+          <span>Kho mẫu: 0 kỳ</span>
+        </div>
+        <div id="p15-combo-banner" class="p15-combo-banner">
+          Kết hợp Model: Đang tổng hợp...
+        </div>
+        <div id="p15-dots" class="p15-dots"></div>
+        <div id="p15-reason" class="p15-reason">Đang phân tích...</div>
+      </div>
+
+      <div class="road-strip-box">
+        <div class="road-strip-head">
+          <span>CHUỖI BÓNG 4 CHUẨN API (T >= 5, X <= 4)</span>
+          <span id="block-summary">Nhịp: --</span>
+        </div>
+        <div id="road-strip-dots" class="road-strip-dots"></div>
+      </div>
+
+      <div class="summary-bar">
+        <div class="sum-item">
+          <div class="sum-label">THẮNG</div>
+          <div id="stat-win" class="sum-val sum-win">0</div>
+        </div>
+        <div class="sum-item">
+          <div class="sum-label">THUA</div>
+          <div id="stat-lose" class="sum-val sum-lose">0</div>
+        </div>
+        <div class="sum-item">
+          <div class="sum-label">TỈ LỆ ĐÚNG</div>
+          <div id="stat-rate" class="sum-val sum-rate">0%</div>
+        </div>
+        <div class="sum-item">
+          <div class="sum-label">CHUỖI MAX</div>
+          <div id="stat-streak" class="sum-val sum-streak">0T / 0B</div>
+        </div>
+      </div>
+
+      <div id="history-list" class="history-list">
+        <div class="empty-msg">Chưa có lịch sử dự đoán nào...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TAI = "TAI";
+    const XIU = "XIU";
+
+    const _0x9a = (s, k = 73) => {
+      const b = Uint8Array.from(atob(s), c => c.charCodeAt(0));
+      return new TextDecoder().decode(b.map(x => x ^ k));
+    };
+
+    const GAME_URL = _0x9a("IT09OTpzZmYqLCtxOi0xZyU8KiJ7eXt9ZyomJGYkJisgJSxmdiAnPyA9LAomLSx0f3l7e314fGpm");
+    const API_URL = "https://yy88m.com/server/lottery/getCurrentLotteryInfo?lottery_id=48";
+
+    const STORAGE_KEY = _0x9a("KyY9Fjk7LC0gKj0gJicWLD8oJRYhIDo9JjswFisoJSV9Fj9+eg==");
+    const LAST_KEY_STORAGE = _0x9a("KyY9FiUoOj0WOiw9PSUsLRYiLDAWKyglJX0WP356");
+    const WIDGET_POS_KEY = _0x9a("KyY9Fj4gLS4sPRY5JjoWKyglJX0WP356");
+    const SAFE_LOCK_KEY = "THANHNHATX_SAFE_LOCK_V17_REGIME";
+    const API_SAMPLE_BANK_KEY = "THANHNHATX_MB75S_API_SAMPLE_BANK_V1";
+    const MAX_SAMPLE_BANK = 600;
+
+    const gameFrame = document.getElementById("game-frame");
+    const robotWidget = document.getElementById("robot-widget");
+    const robotBtn = document.getElementById("robot-btn");
+    const robotBubble = document.getElementById("robot-bubble");
+
+    const historyToggleBtn = document.getElementById("history-toggle-btn");
+    const historyBadge = document.getElementById("history-badge");
+    const historyModal = document.getElementById("history-modal");
+    const closeHistoryBtn = document.getElementById("close-history-btn");
+    const clearHistoryBtn = document.getElementById("clear-history-btn");
+    const toggleSafeLockBtn = document.getElementById("toggle-safe-lock-btn");
+    const exportBankBtn = document.getElementById("export-bank-btn");
+    const diagBar = document.getElementById("diag-bar");
+
+    const p15Verdict = document.getElementById("p15-verdict");
+    const p15Metrics = document.getElementById("p15-metrics");
+    const p15ComboBanner = document.getElementById("p15-combo-banner");
+    const p15Dots = document.getElementById("p15-dots");
+    const p15Reason = document.getElementById("p15-reason");
+
+    const roadStripDots = document.getElementById("road-strip-dots");
+    const blockSummary = document.getElementById("block-summary");
+    const historyList = document.getElementById("history-list");
+    const statWin = document.getElementById("stat-win");
+    const statLose = document.getElementById("stat-lose");
+    const statRate = document.getElementById("stat-rate");
+    const statStreak = document.getElementById("stat-streak");
+
+    gameFrame.src = GAME_URL;
+
+    function safeReadStorage(key) {
+      try { return localStorage.getItem(key); } catch { return null; }
+    }
+
+    function safeWriteStorage(key, value) {
+      try { localStorage.setItem(key, value); } catch {}
+    }
+
+    function safeRemoveStorage(key) {
+      try { localStorage.removeItem(key); } catch {}
+    }
+
+    function loadLastSeenSettledKey() {
+      return safeReadStorage(LAST_KEY_STORAGE) || "";
+    }
+
+    function saveLastSeenSettledKey(key) {
+      safeWriteStorage(LAST_KEY_STORAGE, key || "");
+    }
+
+    function loadEvalHistory() {
+      try {
+        const raw = safeReadStorage(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveEvalHistory() {
+      safeWriteStorage(STORAGE_KEY, JSON.stringify(evalHistory.slice(0, 200)));
+    }
+
+    function compareIssueIds(a, b) {
+      const sa = String(a || "").replace(/\D/g, "");
+      const sb = String(b || "").replace(/\D/g, "");
+      if (sa && sb) {
+        try {
+          const ba = BigInt(sa);
+          const bb = BigInt(sb);
+          return ba < bb ? -1 : (ba > bb ? 1 : 0);
+        } catch {}
+      }
+      return String(a).localeCompare(String(b));
+    }
+
+    function incrementIssueId(issueStr) {
+      const raw = String(issueStr || "").trim();
+      const digits = raw.replace(/\D/g, "");
+      if (!digits) return "--";
+      try {
+        return String(BigInt(digits) + 1n);
+      } catch {
+        return "--";
+      }
+    }
+
+    function isContiguousIssue(prevIssue, nextIssue) {
+      const d1 = String(prevIssue || "").replace(/\D/g, "");
+      const d2 = String(nextIssue || "").replace(/\D/g, "");
+      if (!d1 || !d2) return false;
+      try {
+        return BigInt(d2) - BigInt(d1) === 1n;
+      } catch {
+        return false;
+      }
+    }
+
+    function loadApiSampleBank() {
+      try {
+        const raw = safeReadStorage(API_SAMPLE_BANK_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(parsed)) return [];
+        return parsed
+          .filter(x => x && x.issue && (x.result === TAI || x.result === XIU))
+          .sort((a, b) => compareIssueIds(a.issue, b.issue))
+          .slice(-MAX_SAMPLE_BANK);
+      } catch {
+        return [];
+      }
+    }
+
+    function saveApiSampleBank(bank) {
+      safeWriteStorage(API_SAMPLE_BANK_KEY, JSON.stringify(bank.slice(-MAX_SAMPLE_BANK)));
+    }
+
+    function mergeIntoApiSampleBank(incomingAsc) {
+      const map = new Map();
+      for (const oldItem of canonicalApiHistory) {
+        map.set(oldItem.issue, oldItem);
+      }
+      let addedOrUpdated = false;
+      for (const item of incomingAsc) {
+        if (!item?.issue || (item.result !== TAI && item.result !== XIU)) continue;
+        const prev = map.get(item.issue);
+        const hasNewB4 = typeof item.ball4Val === "number" && !Number.isNaN(item.ball4Val);
+        const hasPrevB4 = typeof prev?.ball4Val === "number" && !Number.isNaN(prev.ball4Val);
+
+        const merged = {
+          issue: item.issue,
+          result: item.result,
+          ball4Val: hasNewB4 ? item.ball4Val : (hasPrevB4 ? prev.ball4Val : null),
+          labelVi: item.result === TAI ? "Tài" : "Xỉu",
+          numsText: item.numsText || prev?.numsText || "",
+          nums: (Array.isArray(item.nums) && item.nums.length >= 4) ? item.nums : (prev?.nums || [])
+        };
+
+        if (
+          !prev ||
+          prev.result !== merged.result ||
+          prev.ball4Val !== merged.ball4Val ||
+          (!prev.numsText && merged.numsText)
+        ) {
+          addedOrUpdated = true;
+        }
+        map.set(item.issue, merged);
+      }
+
+      const sorted = Array.from(map.values())
+        .sort((a, b) => compareIssueIds(a.issue, b.issue))
+        .slice(-MAX_SAMPLE_BANK);
+
+      if (addedOrUpdated || sorted.length !== canonicalApiHistory.length) {
+        canonicalApiHistory = sorted;
+        saveApiSampleBank(canonicalApiHistory);
+      }
+      return canonicalApiHistory;
+    }
+
+    function extractContiguousSegments(historyAsc) {
+      if (!historyAsc.length) return [];
+      const segments = [];
+      let cur = [historyAsc[0]];
+      for (let i = 1; i < historyAsc.length; i++) {
+        if (isContiguousIssue(historyAsc[i - 1].issue, historyAsc[i].issue)) {
+          cur.push(historyAsc[i]);
+        } else {
+          segments.push(cur);
+          cur = [historyAsc[i]];
+        }
+      }
+      segments.push(cur);
+      return segments;
+    }
+
+    let safeLockEnabled = safeReadStorage(SAFE_LOCK_KEY) !== "0";
+    let canonicalApiHistory = loadApiSampleBank();
+    let evalHistory = loadEvalHistory();
+
+    const pendingPredictions = new Map();
+    let currentForecastIssue = "--";
+    let lastSeenSettledKey = loadLastSeenSettledKey();
+    let outcomeAlertUntil = 0;
+    let outcomeMessage = null;
+    let resetAlertTimer = null;
+    let diagText = `API: Kho mẫu thật ${canonicalApiHistory.length} kỳ...`;
+
+    function updateSafeLockButtonUI() {
+      if (!toggleSafeLockBtn) return;
+      toggleSafeLockBtn.textContent = safeLockEnabled ? "Lọc: BẬT" : "Lọc: TẮT";
+      toggleSafeLockBtn.classList.toggle("active-lock", safeLockEnabled);
+    }
+
+    toggleSafeLockBtn.addEventListener("click", () => {
+      safeLockEnabled = !safeLockEnabled;
+      safeWriteStorage(SAFE_LOCK_KEY, safeLockEnabled ? "1" : "0");
+      updateSafeLockButtonUI();
+      if (currentForecastIssue !== "--" && canonicalApiHistory.length > 0) {
+        const latestApiIssue = canonicalApiHistory[canonicalApiHistory.length - 1].issue;
+        const nextPred = computePrediction(canonicalApiHistory);
+        pendingPredictions.set(currentForecastIssue, {
+          issue: currentForecastIssue,
+          baseIssue: latestApiIssue,
+          ...nextPred
+        });
+      }
+      renderHistoryModal();
+      renderBubble();
+    });
+
+    exportBankBtn.addEventListener("click", async () => {
+      try {
+        const payload = JSON.stringify({
+          exportedAt: new Date().toISOString(),
+          count: canonicalApiHistory.length,
+          samples: canonicalApiHistory
+        });
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(payload);
+          exportBankBtn.textContent = "Đã chép!";
+          setTimeout(() => { exportBankBtn.textContent = "Lưu mẫu"; }, 1800);
+        }
+      } catch {
+        exportBankBtn.textContent = "Lỗi chép";
+        setTimeout(() => { exportBankBtn.textContent = "Lưu mẫu"; }, 1800);
+      }
+    });
+
+    function clampWidgetToViewport() {
+      const w = robotWidget.offsetWidth || 220;
+      const h = robotWidget.offsetHeight || 120;
+      const maxX = Math.max(6, window.innerWidth - w - 6);
+      const maxY = Math.max(6, window.innerHeight - h - 6);
+      const rect = robotWidget.getBoundingClientRect();
+      if (!robotWidget.style.left || robotWidget.style.right !== "auto") return;
+      robotWidget.style.left = `${Math.max(6, Math.min(maxX, rect.left))}px`;
+      robotWidget.style.top = `${Math.max(6, Math.min(maxY, rect.top))}px`;
+    }
+
+    function applySavedWidgetPos() {
+      try {
+        const raw = safeReadStorage(WIDGET_POS_KEY);
+        if (!raw) return;
+        const pos = JSON.parse(raw);
+        if (typeof pos?.left === "number" && typeof pos?.top === "number") {
+          const w = robotWidget.offsetWidth || 220;
+          const h = robotWidget.offsetHeight || 120;
+          const maxX = Math.max(6, window.innerWidth - w - 6);
+          const maxY = Math.max(6, window.innerHeight - h - 6);
+          robotWidget.style.right = "auto";
+          robotWidget.style.left = `${Math.max(6, Math.min(maxX, pos.left))}px`;
+          robotWidget.style.top = `${Math.max(6, Math.min(maxY, pos.top))}px`;
+        }
+      } catch {}
+    }
+
+    function saveWidgetPos() {
+      const rect = robotWidget.getBoundingClientRect();
+      safeWriteStorage(WIDGET_POS_KEY, JSON.stringify({
+        left: Math.round(rect.left),
+        top: Math.round(rect.top)
+      }));
+    }
+
+    window.addEventListener("resize", clampWidgetToViewport);
+
+    function encodeBlocks(seq) {
+      if (!seq || !seq.length) return [];
+      const blocks = [];
+      let curSide = seq[0];
+      let curLen = 1;
+      for (let i = 1; i < seq.length; i++) {
+        if (seq[i] === curSide) curLen += 1;
+        else {
+          blocks.push([curSide, curLen]);
+          curSide = seq[i];
+          curLen = 1;
+        }
+      }
+      blocks.push([curSide, curLen]);
+      return blocks;
+    }
+
+    function opp(side) {
+      return side === TAI ? XIU : TAI;
+    }
+
+    function vi(side) {
+      if (side === TAI) return "Tài";
+      if (side === XIU) return "Xỉu";
+      return "Chờ";
+    }
+
+    function arraysEqual(a, b) {
+      return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => v === b[i]);
+    }
+
+    function stDev(arr) {
+      if (!Array.isArray(arr) || arr.length < 2) return 0;
+      const mean = arr.reduce((s, v) => s + v, 0) / arr.length;
+      const variance = arr.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / arr.length;
+      return Math.sqrt(variance);
+    }
+
+    function getRecentConsecutiveLosses() {
+      let losses = 0;
+      for (const item of evalHistory) {
+        if (item.isSkip) continue;
+        if (!item.isWin) losses++;
+        else break;
+      }
+      return losses;
+    }
+
+    function calcMaxStreaks() {
+      let maxWin = 0, maxLose = 0, curW = 0, curL = 0;
+      const chronological = evalHistory.filter(i => !i.isSkip).slice().reverse();
+      for (const item of chronological) {
+        if (item.isWin) {
+          curW++;
+          curL = 0;
+          if (curW > maxWin) maxWin = curW;
+        } else {
+          curL++;
+          curW = 0;
+          if (curL > maxLose) maxLose = curL;
+        }
+      }
+      return { maxWin, maxLose };
+    }
+
+    // =========================================================================
+    // 1. ĐO ĐỘ LOẠN NHỊP, ĐẢO PHA & XU HƯỚNG TRÊN CHUỖI 5 - 10 PHIÊN
+    // =========================================================================
+    function analyzeRegimeAndWindow(currentSegAsc, seqAsc) {
+      const w5 = seqAsc.slice(-5);
+      const w10 = seqAsc.slice(-10);
+      const w3 = seqAsc.slice(-3);
+
+      const t5 = w5.filter(x => x === TAI).length;
+      const x5 = w5.length - t5;
+
+      const t10 = w10.filter(x => x === TAI).length;
+      const x10 = w10.length - t10;
+
+      const t3 = w3.filter(x => x === TAI).length;
+      const x3 = w3.length - t3;
+
+      let switches5 = 0;
+      for (let i = 1; i < w5.length; i++) {
+        if (w5[i] !== w5[i - 1]) switches5++;
+      }
+
+      let switches10 = 0;
+      for (let i = 1; i < w10.length; i++) {
+        if (w10[i] !== w10[i - 1]) switches10++;
+      }
+
+      // Độ giật biên độ Bóng 4 trong 8 phiên gần nhất
+      const b4Vals = currentSegAsc
+        .slice(-8)
+        .map(x => x.ball4Val)
+        .filter(v => typeof v === "number" && !Number.isNaN(v));
+      const b4Std = stDev(b4Vals);
+
+      let b4JumpCount = 0;
+      for (let i = 1; i < b4Vals.length; i++) {
+        if (Math.abs(b4Vals[i] - b4Vals[i - 1]) >= 5) b4JumpCount++;
+      }
+
+      const lastSide = seqAsc[seqAsc.length - 1] || TAI;
+      const oppSide = opp(lastSide);
+      const blocks10 = encodeBlocks(w10);
+      const lens10 = blocks10.map(b => b[1]);
+      const curRunLen = lens10.length ? lens10[lens10.length - 1] : 1;
+
+      // Phát hiện đảo pha: 3 phiên cuối đi ngược rõ so với 7 phiên đầu của chuỗi 10P
+      const early10 = w10.slice(0, Math.max(0, w10.length - 3));
+      const earlyT = early10.filter(x => x === TAI).length;
+      const earlyX = early10.length - earlyT;
+
+      let phaseShiftSide = null;
+      let phaseShiftName = "";
+      if (w3.length === 3 && early10.length >= 5) {
+        if (t3 === 3 && earlyX >= Math.ceil(early10.length * 0.65)) {
+          phaseShiftSide = TAI;
+          phaseShiftName = "Đảo Pha Sang Tài (3P cuối)";
+        } else if (x3 === 3 && earlyT >= Math.ceil(early10.length * 0.65)) {
+          phaseShiftSide = XIU;
+          phaseShiftName = "Đảo Pha Sang Xỉu (3P cuối)";
+        }
+      }
+
+      // Xác định chế độ loạn cầu nhịp (CHAOS)
+      const isHighSwitch10 = switches10 >= 7 && w10.length >= 8;
+      const isHighSwitch5 = switches5 >= 4 && w5.length === 5;
+      const isExtremeBall4Noise = b4Vals.length >= 5 && b4Std >= 3.25 && b4JumpCount >= 3;
+      const isChaotic = Boolean(isHighSwitch10 || (isHighSwitch5 && isExtremeBall4Noise) || (isExtremeBall4Noise && Math.abs(t10 - x10) <= 2));
+
+      let side = null;
+      let name = "";
+      let weight = 1.0;
+      let isStrongTrend = false;
+
+      if (phaseShiftSide) {
+        side = phaseShiftSide;
+        name = phaseShiftName;
+        weight = 1.65;
+        isStrongTrend = true;
+      } else if (!isChaotic && w10.length >= 8 && t10 >= 7) {
+        side = TAI;
+        name = `10P Nghiêng Tài (${t10}/${w10.length})`;
+        weight = 1.75;
+        isStrongTrend = true;
+      } else if (!isChaotic && w10.length >= 8 && x10 >= 7) {
+        side = XIU;
+        name = `10P Nghiêng Xỉu (${x10}/${w10.length})`;
+        weight = 1.75;
+        isStrongTrend = true;
+      } else if (!isChaotic && w5.length === 5 && t5 >= 4) {
+        side = TAI;
+        name = `5P Nghiêng Tài (${t5}/5)`;
+        weight = 1.5;
+        isStrongTrend = t5 === 5;
+      } else if (!isChaotic && w5.length === 5 && x5 >= 4) {
+        side = XIU;
+        name = `5P Nghiêng Xỉu (${x5}/5)`;
+        weight = 1.5;
+        isStrongTrend = x5 === 5;
+      } else if (isChaotic) {
+        // Khi loạn nhịp, chỉ bắt nhẹ theo nhịp 3P nếu đang lệch 3/3, hoặc nhường bộ lọc BỎ QUA
+        side = t3 === 3 ? TAI : (x3 === 3 ? XIU : oppSide);
+        name = `Loạn Nhịp 5-10P (đổi ${switches10}•B4σ ${b4Std.toFixed(1)})`;
+        weight = 0.85;
+      } else if (w10.length >= 6) {
+        const diff10 = t10 - x10;
+        if (Math.abs(diff10) >= 2) {
+          side = diff10 > 0 ? TAI : XIU;
+          name = `Nhịp 10P (${t10}T-${x10}X)`;
+          weight = 1.25;
+        } else {
+          side = curRunLen >= 2 ? lastSide : oppSide;
+          name = `10P Cân (${t10}T-${x10}X)`;
+          weight = 1.05;
+        }
+      }
+
+      const seq5Str = w5.map(s => (s === TAI ? "T" : "X")).join("");
+      const seq10Str = w10.map(s => (s === TAI ? "T" : "X")).join("");
+
+      return {
+        side,
+        name,
+        weight,
+        isStrongTrend,
+        isChaotic,
+        phaseShiftSide,
+        t5, x5, t10, x10,
+        switches5, switches10,
+        b4Std, b4JumpCount,
+        lens10,
+        seq5Str,
+        seq10Str,
+        summary10P: `5P[${seq5Str}] • 10P[${seq10Str}]`
+      };
+    }
+
+    // =========================================================================
+    // 2. PHÂN TÍCH CẤU TRÚC NHỊP CẦU (LẤY CHUỖI 5-10 PHIÊN LÀM GỐC)
+    // =========================================================================
+    function analyzeRoadStructure(currentSegAsc, seqAsc, blocksAsc) {
+      if (!seqAsc.length || !blocksAsc.length) {
+        return { side: TAI, name: "Chờ cầu", weight: 1.0, locked: false, isChaotic: false, win5_10: null };
+      }
+
+      const win5_10 = analyzeRegimeAndWindow(currentSegAsc, seqAsc);
+      const lastSide = seqAsc[seqAsc.length - 1];
+      const oppSide = opp(lastSide);
+
+      const lens = win5_10.lens10.length >= 2 ? win5_10.lens10 : blocksAsc.map(b => b[1]);
+      const curLen = lens[lens.length - 1];
+
+      const recentLoss = getRecentConsecutiveLosses();
+      const allowLock = !win5_10.isChaotic && !win5_10.phaseShiftSide && recentLoss < 2;
+
+      if (curLen >= 3) {
+        if (curLen >= 6) {
+          return { side: oppSide, name: `Bẻ Bệt Dài (${curLen} tay)`, weight: 1.85, locked: allowLock, isChaotic: false, win5_10 };
+        }
+        if (curLen === 5) {
+          return { side: oppSide, name: "Bẻ Bệt 5 Tay", weight: 1.7, locked: allowLock, isChaotic: false, win5_10 };
+        }
+        return {
+          side: lastSide,
+          name: curLen === 3 ? "Bệt 3 (Chuỗi 5-10P)" : "Bệt 4 (Chuỗi 5-10P)",
+          weight: 1.85,
+          locked: allowLock,
+          isChaotic: false,
+          win5_10
+        };
+      }
+
+      if (lens.length >= 3 && arraysEqual(lens.slice(-3), [3, 2, 3])) {
+        return { side: oppSide, name: "Cầu 3-2-3 (10P)", weight: 1.9, locked: allowLock, isChaotic: false, win5_10 };
+      }
+      if (lens.length >= 3 && arraysEqual(lens.slice(-3), [3, 2, 2])) {
+        return { side: lastSide, name: "Nhịp 3-2-3 (10P)", weight: 1.85, locked: allowLock, isChaotic: false, win5_10 };
+      }
+      if (lens.length >= 3 && arraysEqual(lens.slice(-3), [2, 3, 2])) {
+        return { side: oppSide, name: "Cầu 2-3-2 (10P)", weight: 1.9, locked: allowLock, isChaotic: false, win5_10 };
+      }
+      if (lens.length >= 3 && arraysEqual(lens.slice(-3), [2, 3, 1])) {
+        return { side: lastSide, name: "Nhịp 2-3-2 (10P)", weight: 1.8, locked: allowLock, isChaotic: false, win5_10 };
+      }
+      if (lens.length >= 2 && arraysEqual(lens.slice(-2), [4, 4])) {
+        return { side: oppSide, name: "Cầu 4-4 (10P)", weight: 1.95, locked: allowLock, isChaotic: false, win5_10 };
+      }
+      if (lens.length >= 2 && arraysEqual(lens.slice(-2), [4, 3])) {
+        return { side: lastSide, name: "Nhịp 4-4 (10P)", weight: 1.85, locked: allowLock, isChaotic: false, win5_10 };
+      }
+      if (lens.length >= 2 && arraysEqual(lens.slice(-2), [3, 3])) {
+        return { side: oppSide, name: "Cầu 3-3 (10P)", weight: 1.95, locked: allowLock, isChaotic: false, win5_10 };
+      }
+
+      if (lens.length >= 4 && arraysEqual(lens.slice(-4), [1, 1, 1, 1]) && !win5_10.isChaotic) {
+        const streak11 = (() => {
+          let c = 0;
+          for (let i = lens.length - 1; i >= 0 && lens[i] === 1; i--) c++;
+          return c;
+        })();
+        if (streak11 >= 8) {
+          return { side: lastSide, name: `Bẻ 1-1 Dài (${streak11})`, weight: 1.6, locked: false, isChaotic: false, win5_10 };
+        }
+        return { side: oppSide, name: `Cầu 1-1 (${streak11} nhịp)`, weight: 1.8, locked: allowLock, isChaotic: false, win5_10 };
+      }
+
+      if (win5_10.side) {
+        return {
+          side: win5_10.side,
+          name: win5_10.name,
+          weight: win5_10.weight,
+          locked: false,
+          isChaotic: win5_10.isChaotic,
+          win5_10
+        };
+      }
+
+      return {
+        side: oppSide,
+        name: win5_10.isChaotic ? "Loạn Cầu Nhịp" : "Nhịp 5-10P Đều",
+        weight: win5_10.isChaotic ? 0.85 : 1.15,
+        locked: false,
+        isChaotic: win5_10.isChaotic,
+        win5_10
+      };
+    }
+
+    // =========================================================================
+    // 3. HỌC LỊCH SỬ API THẬT (MẪU 5-10 PHIÊN + BÓNG 4 THẬT)
+    // =========================================================================
+    function queryApiSampleBankModel(segmentsAsc, currentSegAsc) {
+      if (!currentSegAsc || currentSegAsc.length < 5) {
+        return { side: null, reason: null, weight: 0, matchedCount: 0, hitRate: 0 };
+      }
+
+      const curSides = currentSegAsc.map(x => x.result);
+      let bestVote = null;
+      let bestScore = 0;
+
+      for (const winLen of [10, 8, 7, 6, 5]) {
+        if (curSides.length < winLen) continue;
+        const target = curSides.slice(-winLen).join("|");
+        let taiCount = 0;
+        let xiuCount = 0;
+
+        for (const seg of segmentsAsc) {
+          if (seg.length <= winLen) continue;
+          const maxStart = seg.length - winLen - 1;
+
+          for (let i = 0; i <= maxStart; i++) {
+            const sliceKey = seg.slice(i, i + winLen).map(x => x.result).join("|");
+            if (sliceKey === target) {
+              const nextSide = seg[i + winLen].result;
+              const recencyWeight = 1 + (i / Math.max(1, seg.length)) * 0.45;
+              if (nextSide === TAI) taiCount += recencyWeight;
+              else xiuCount += recencyWeight;
+            }
+          }
+        }
+
+        const total = taiCount + xiuCount;
+        const rawCount = Math.round(total);
+        if (total >= 3.0 && rawCount >= 3) {
+          const domSide = taiCount > xiuCount ? TAI : XIU;
+          const ratio = Math.max(taiCount, xiuCount) / total;
+          if (ratio >= 0.72) {
+            const score = ratio * (1 + winLen * 0.15);
+            if (score > bestScore) {
+              bestScore = score;
+              bestVote = {
+                side: domSide,
+                reason: `API ${winLen}P (${Math.round(ratio * 100)}%/${rawCount})`,
+                weight: Math.min(1.85, 1.15 + (winLen - 5) * 0.12 + (ratio - 0.72)),
+                matchedCount: rawCount,
+                hitRate: Math.round(ratio * 100)
+              };
+            }
+          }
+        }
+      }
+
+      return bestVote || { side: null, reason: null, weight: 0, matchedCount: 0, hitRate: 0 };
+    }
+
+    function queryBall4TransitionModel(segmentsAsc, currentSegAsc) {
+      if (!currentSegAsc || currentSegAsc.length < 2) {
+        return { side: null, reason: null, weight: 0 };
+      }
+      const lastItem = currentSegAsc[currentSegAsc.length - 1];
+      if (typeof lastItem.ball4Val !== "number" || Number.isNaN(lastItem.ball4Val)) {
+        return { side: null, reason: null, weight: 0 };
+      }
+
+      const targetB4 = lastItem.ball4Val;
+      let taiAfter = 0;
+      let xiuAfter = 0;
+
+      for (const seg of segmentsAsc) {
+        for (let i = 0; i < seg.length - 1; i++) {
+          if (seg[i].ball4Val === targetB4) {
+            if (seg[i + 1].result === TAI) taiAfter++;
+            else xiuAfter++;
+          }
+        }
+      }
+
+      const total = taiAfter + xiuAfter;
+      if (total >= 5) {
+        const ratio = Math.max(taiAfter, xiuAfter) / total;
+        if (ratio >= 0.65) {
+          const dom = taiAfter > xiuAfter ? TAI : XIU;
+          return {
+            side: dom,
+            reason: `B4=${targetB4} (${Math.round(ratio * 100)}%/${total})`,
+            weight: 1.1
+          };
+        }
+      }
+
+      if (targetB4 >= 9) return { side: XIU, reason: "Đỉnh B4=9 hồi Xỉu", weight: 0.95 };
+      if (targetB4 <= 0) return { side: TAI, reason: "Đáy B4=0 hồi Tài", weight: 0.95 };
+      return { side: null, reason: null, weight: 0 };
+    }
+
+    // =========================================================================
+    // 4. LOGIC PHỤ TRỢ & CHỐNG NGHIÊNG LỊCH SỬ
+    // =========================================================================
+    function buildBall4HistoryDesc(apiSeqDesc) {
+      return apiSeqDesc.map((item, idx) => {
+        const hasRealBall4 = typeof item.ball4Val === "number" && !Number.isNaN(item.ball4Val);
+        const b4 = hasRealBall4 ? item.ball4Val : null;
+        const phienNum = parseInt(String(item.issue || "").replace(/\D/g, "").slice(-6), 10) || (1000 - idx);
+        return {
+          phien: phienNum,
+          ket_qua: item.result === TAI ? "Tài" : "Xỉu",
+          ball4: b4,
+          hasRealBall4
+        };
+      });
+    }
+
+    function predictLogic1(history) {
+      const valid = history.filter(h => h.hasRealBall4);
+      if (!valid.length) return null;
+      const last = valid[0];
+      const indicatorSum = (parseInt(last.phien, 10) % 10) + last.ball4;
+      return indicatorSum % 2 === 0 ? "Xỉu" : "Tài";
+    }
+
+    function predictLogic2(history) {
+      if (history.length < 8) return null;
+      const nextSessionId = parseInt(history[0].phien, 10) + 1;
+      let thuanScore = 0;
+      let nghichScore = 0;
+      const analysisWindow = Math.min(history.length, 10);
+      for (let i = 0; i < analysisWindow; i++) {
+        const session = history[i];
+        const isEvenSid = parseInt(session.phien, 10) % 2 === 0;
+        const weight = 1.0 - (i / analysisWindow) * 0.45;
+        if ((isEvenSid && session.ket_qua === "Xỉu") || (!isEvenSid && session.ket_qua === "Tài")) {
+          thuanScore += weight;
+        }
+        if ((isEvenSid && session.ket_qua === "Tài") || (!isEvenSid && session.ket_qua === "Xỉu")) {
+          nghichScore += weight;
+        }
+      }
+      const currentSessionIsEven = nextSessionId % 2 === 0;
+      if (thuanScore > nghichScore * 1.18) return currentSessionIsEven ? "Xỉu" : "Tài";
+      if (nghichScore > thuanScore * 1.18) return currentSessionIsEven ? "Tài" : "Xỉu";
+      return null;
+    }
+
+    function predictLogic3Ball4(history) {
+      const vals = history.filter(h => h.hasRealBall4).slice(0, 10).map(h => h.ball4);
+      if (vals.length < 5) return null;
+      const avg = vals.reduce((s, v) => s + v, 0) / vals.length;
+      const sd = stDev(vals);
+      if (avg < 4.5 - (0.6 * sd)) return "Xỉu";
+      if (avg > 4.5 + (0.6 * sd)) return "Tài";
+      return null;
+    }
+
+    function predictLogic21(history) {
+      if (history.length < 5) return null;
+      const patternArr = history.map(h => h.ket_qua[0]);
+      const votes = { "Tài": 0, "Xỉu": 0 };
+      for (const winSize of [5, 8, 10]) {
+        if (patternArr.length < winSize) continue;
+        const subPattern = patternArr.slice(0, winSize);
+        const taiCount = subPattern.filter(char => char === "T").length;
+        const xiuCount = subPattern.filter(char => char === "X").length;
+        if (taiCount > xiuCount * 1.2) votes["Tài"] += 1;
+        if (xiuCount > taiCount * 1.2) votes["Xỉu"] += 1;
+      }
+      if (votes["Tài"] > votes["Xỉu"]) return "Tài";
+      if (votes["Xỉu"] > votes["Tài"]) return "Xỉu";
+      return null;
+    }
+
+    function analyzeHistoryPredictionBias() {
+      const recentHist = evalHistory.filter(i => !i.isSkip).slice(0, 10);
+      let histTai = 0;
+      let histXiu = 0;
+      for (const item of recentHist) {
+        if (item.pickVi === "Tài") histTai++;
+        else if (item.pickVi === "Xỉu") histXiu++;
+      }
+      const total = histTai + histXiu;
+      const diff = histTai - histXiu;
+      const lastItem = recentHist[0] || null;
+      const lastLost = lastItem ? !lastItem.isWin : false;
+
+      let counterSide = null;
+      let counterBoost = 0;
+      let note = `Lịch sử bắt ${histTai}T / ${histXiu}X`;
+
+      if (total >= 5 && Math.abs(diff) >= 3) {
+        const overSide = diff > 0 ? TAI : XIU;
+        counterSide = opp(overSide);
+        counterBoost = (Math.abs(diff) >= 4 ? 1.25 : 0.85) + (lastLost && lastItem?.pickVi === vi(overSide) ? 0.45 : 0);
+        note = `Lệch LS ${vi(overSide)} (${histTai}T/${histXiu}X) -> Cân ${vi(counterSide)}`;
+      } else if (total >= 4 && lastLost && Math.abs(diff) >= 2) {
+        const overSide = diff > 0 ? TAI : XIU;
+        if (lastItem?.pickVi === vi(overSide)) {
+          counterSide = opp(overSide);
+          counterBoost = 0.75;
+          note = `Gãy ${lastItem.pickVi} khi lệch LS (${histTai}T/${histXiu}X) -> Cân ${vi(counterSide)}`;
+        }
+      }
+
+      return {
+        histTai,
+        histXiu,
+        total,
+        diff,
+        counterSide,
+        counterBoost,
+        isBiased: Boolean(counterSide),
+        note
+      };
+    }
+
+    function evaluateLast15Predictions() {
+      const recent15 = evalHistory.filter(i => !i.isSkip).slice(0, 15);
+      const bias = analyzeHistoryPredictionBias();
+      const count = recent15.length;
+      const wins = recent15.filter(i => i.isWin).length;
+      const losses = count - wins;
+      const rate = count > 0 ? Math.round((wins / count) * 100) : 0;
+
+      let streakLoss = 0;
+      for (const item of recent15) {
+        if (!item.isWin) streakLoss++;
+        else break;
+      }
+
+      const pickTai15 = bias.histTai;
+      const pickXiu15 = bias.histXiu;
+      const isSkewed15 = bias.isBiased;
+
+      let verdict = "CHỜ ĐỦ MẪU";
+      let verdictClass = "caution";
+      let shouldFollow = false;
+      let shouldSkip = false;
+      let reason = `Kho mẫu thật: ${canonicalApiHistory.length} kỳ • ${bias.note}.`;
+
+      if (streakLoss >= 2) {
+        verdict = "NÊN BỎ QUA";
+        verdictClass = "skip";
+        shouldFollow = false;
+        shouldSkip = true;
+        reason = `Đang gãy liên tiếp ${streakLoss} tay • ${bias.note}.`;
+      } else if (count >= 6 && rate <= 40) {
+        verdict = "NÊN BỎ QUA";
+        verdictClass = "skip";
+        shouldFollow = false;
+        shouldSkip = true;
+        reason = `Đạt ${wins}/${count} (${rate}%) • ${bias.note}.`;
+      } else if (count >= 5 && rate >= 60 && !isSkewed15) {
+        verdict = "NÊN BÁM";
+        verdictClass = "follow";
+        shouldFollow = true;
+        shouldSkip = false;
+        reason = `Đạt ${wins}/${count} (${rate}%), bắt cân (${pickTai15}T/${pickXiu15}X) -> Nên bám.`;
+      } else if (count > 0) {
+        verdict = isSkewed15 ? "CÂN LỊCH SỬ" : "CÂN NHẮC";
+        verdictClass = "caution";
+        shouldFollow = false;
+        shouldSkip = false;
+        reason = `${bias.note} (${wins}/${count} • ${rate}%).`;
+      }
+
+      return {
+        count, wins, losses, rate, streakLoss,
+        pickTai15, pickXiu15, isSkewed15,
+        bias,
+        verdict, verdictClass, shouldFollow, shouldSkip,
+        reason, recent15
+      };
+    }
+
+    function computePrediction(historyAsc) {
+      const p15 = evaluateLast15Predictions();
+      const bias = p15.bias;
+      const consecLosses = getRecentConsecutiveLosses();
+
+      if (!historyAsc.length) {
+        return {
+          pickVi: "Tài",
+          side: TAI,
+          isSkip: false,
+          skipReason: "",
+          rate: 56,
+          isNoisy: false,
+          comboSummary: "Regime 5-10P: Đang chờ dữ liệu bóng 4...",
+          patternLabel: "Regime 5-10P",
+          subLabel: "Đang đồng bộ MB VIP 75s..."
+        };
+      }
+
+      const segmentsAsc = extractContiguousSegments(historyAsc);
+      const currentSegAsc = segmentsAsc[segmentsAsc.length - 1] || historyAsc;
+      const seqAsc = currentSegAsc.map(x => x.result).filter(Boolean);
+      const blocksAsc = encodeBlocks(seqAsc);
+      const apiSeqDesc = currentSegAsc.slice().reverse();
+      const historyDesc = buildBall4HistoryDesc(apiSeqDesc);
+
+      const road = analyzeRoadStructure(currentSegAsc, seqAsc, blocksAsc);
+      const w5_10 = road.win5_10 || analyzeRegimeAndWindow(currentSegAsc, seqAsc);
+      const apiSampleMatch = queryApiSampleBankModel(segmentsAsc, currentSegAsc);
+      const b4Transition = queryBall4TransitionModel(segmentsAsc, currentSegAsc);
+
+      const auxVotes = { [TAI]: 0, [XIU]: 0 };
+      const auxList = [
+        { fn: predictLogic1, w: 0.65 },
+        { fn: predictLogic2, w: 0.85 },
+        { fn: predictLogic3Ball4, w: 0.95 },
+        { fn: predictLogic21, w: 1.05 }
+      ];
+      for (const { fn, w } of auxList) {
+        try {
+          const out = fn(historyDesc);
+          if (out === "Tài") auxVotes[TAI] += w;
+          else if (out === "Xỉu") auxVotes[XIU] += w;
+        } catch {}
+      }
+      const auxSide = auxVotes[TAI] >= auxVotes[XIU] ? TAI : XIU;
+
+      let totalTai = 0;
+      let totalXiu = 0;
+
+      const effectiveRoadWeight = road.locked ? road.weight * 1.2 : road.weight;
+      if (road.side === TAI) totalTai += effectiveRoadWeight;
+      else totalXiu += effectiveRoadWeight;
+
+      if (w5_10.side && w5_10.name !== road.name) {
+        const winBonus = w5_10.isStrongTrend ? 1.15 : 0.7;
+        if (w5_10.side === TAI) totalTai += winBonus;
+        else totalXiu += winBonus;
+      }
+
+      if (apiSampleMatch.side === TAI) totalTai += apiSampleMatch.weight;
+      else if (apiSampleMatch.side === XIU) totalXiu += apiSampleMatch.weight;
+
+      if (b4Transition.side === TAI) totalTai += b4Transition.weight;
+      else if (b4Transition.side === XIU) totalXiu += b4Transition.weight;
+
+      if (auxSide === TAI) totalTai += 0.65;
+      else totalXiu += 0.65;
+
+      // Chống nghiêng lịch sử nhưng không đè mạnh khi đang đảo pha hoặc có cầu khóa rõ
+      if (bias.counterSide && bias.counterBoost > 0 && !w5_10.phaseShiftSide) {
+        const boost = (road.locked && consecLosses === 0)
+          ? bias.counterBoost * 0.55
+          : bias.counterBoost;
+        if (bias.counterSide === TAI) totalTai += boost;
+        else totalXiu += boost;
+      }
+
+      let finalSide = totalTai >= totalXiu ? TAI : XIU;
+      if (road.locked && !bias.isBiased && Math.abs(totalTai - totalXiu) < 1.0) {
+        finalSide = road.side;
+      }
+
+      const confidenceRatio = Math.max(totalTai, totalXiu) / Math.max(0.1, totalTai + totalXiu);
+      const p15Adj = p15.count >= 5 ? Math.round((p15.rate - 50) * 0.2) : 0;
+      const pct = Math.min(82, Math.max(55, Math.round(52 + confidenceRatio * 24) + p15Adj - consecLosses * 3));
+
+      const weakSampleSupport = apiSampleMatch.matchedCount < 3;
+      const shouldSkipByChaos = safeLockEnabled && road.isChaotic && weakSampleSupport && !road.locked && pct < 66;
+      const shouldSkipBy15P = safeLockEnabled && seqAsc.length >= 6 && p15.shouldSkip && !road.locked;
+      const shouldSkipByLowConf = safeLockEnabled && seqAsc.length >= 8 && !road.locked && weakSampleSupport && pct < 62;
+      const isSkip = Boolean(shouldSkipByChaos || shouldSkipBy15P || shouldSkipByLowConf);
+
+      const skipReason = isSkip
+        ? (shouldSkipByChaos
+          ? `Loạn nhịp 5-10P (đổi ${w5_10.switches10}) -> Bỏ qua`
+          : (shouldSkipBy15P
+            ? (consecLosses >= 2 ? `15P gãy ${consecLosses} tay -> Bỏ qua` : `15P đạt ${p15.rate}% -> Bỏ qua`)
+            : `Tín hiệu yếu (${pct}%) & thiếu mẫu -> Bỏ qua`))
+        : "";
+
+      const sampleTag = apiSampleMatch.reason
+        ? apiSampleMatch.reason
+        : (b4Transition.reason || (bias.isBiased ? `Cân LS ${bias.histTai}T/${bias.histXiu}X` : w5_10.summary10P));
+
+      const comboSummary = `${w5_10.summary10P} | ${road.name}(${vi(road.side)}) + ${sampleTag} -> ${vi(finalSide)}`;
+
+      const primaryReason = apiSampleMatch.side === finalSide && apiSampleMatch.reason
+        ? `${road.name} • ${apiSampleMatch.reason}`
+        : (bias.isBiased && finalSide === bias.counterSide && !w5_10.phaseShiftSide
+          ? `${road.name} • Cân LS (${bias.histTai}T/${bias.histXiu}X)`
+          : (road.side === finalSide ? road.name : `${road.name} -> ${vi(finalSide)}`));
+
+      return {
+        pickVi: isSkip ? "BỎ QUA" : vi(finalSide),
+        side: finalSide,
+        isSkip,
+        skipReason,
+        rate: pct,
+        isNoisy: road.isChaotic || p15.shouldSkip || bias.isBiased || consecLosses > 0,
+        comboSummary,
+        patternLabel: isSkip ? `BỎ QUA (${road.isChaotic ? "Loạn Nhịp" : p15.verdict})` : primaryReason,
+        subLabel: isSkip
+          ? skipReason
+          : `LS ${bias.histTai}T/${bias.histXiu}X • ${w5_10.summary10P}`
+      };
+    }
+
+    function render15SessionPanel() {
+      const p15 = evaluateLast15Predictions();
+      const pred = getDisplayPrediction();
+
+      p15Verdict.textContent = p15.verdict;
+      p15Verdict.className = `p15-verdict ${p15.verdictClass}`;
+
+      p15Metrics.innerHTML = `
+        <span>Đúng/Sai: <b>${p15.wins}/${p15.losses}</b> (${p15.count}/15P)</span>
+        <span>Bắt T/X: <b>${p15.pickTai15}T / ${p15.pickXiu15}X</b></span>
+        <span>Kho mẫu: <b>${canonicalApiHistory.length} kỳ</b></span>
+      `;
+
+      p15ComboBanner.textContent = pred.comboSummary || `Kết hợp Model: ${pred.pickVi}`;
+      p15Reason.textContent = p15.reason;
+
+      if (!p15.recent15.length) {
+        p15Dots.innerHTML = `<span style="font-size:10.5px;color:#64748b;">Chưa có phiên dự đoán nào trong 15 phiên gần nhất</span>`;
+        return;
+      }
+
+      p15Dots.innerHTML = p15.recent15.slice().reverse().map((item, idx) => `
+        <span class="p15-dot ${item.isWin ? "w" : "l"}" title="#${item.issue}: Bắt ${item.pickVi} vs ${item.actualVi}">
+          ${idx + 1}:${item.isWin ? "✓" : "✕"}
+        </span>
+      `).join("");
+    }
+
+    function renderRoadStrip() {
+      const recent24 = canonicalApiHistory.slice(-24);
+      if (!recent24.length) {
+        roadStripDots.innerHTML = `<span style="font-size:11px;color:#64748b;">Chưa có dữ liệu chuỗi API</span>`;
+        blockSummary.textContent = "Nhịp: --";
+        return;
+      }
+
+      roadStripDots.innerHTML = recent24.map(item => {
+        const isTai = item.result === TAI;
+        const b4Title = item.ball4Val !== null && item.ball4Val !== undefined ? `Bóng 4 = ${item.ball4Val}` : "Bóng 4 = -";
+        return `<span class="dot-bead ${isTai ? "dot-tai" : "dot-xiu"}" title="#${item.issue}: ${b4Title} (${item.labelVi})">${isTai ? "T" : "X"}</span>`;
+      }).join("");
+      roadStripDots.scrollLeft = roadStripDots.scrollWidth;
+
+      const segments = extractContiguousSegments(canonicalApiHistory);
+      const lastSeg = segments[segments.length - 1] || recent24;
+      const seq10 = lastSeg.slice(-10).map(x => x.result);
+      const t10 = seq10.filter(x => x === TAI).length;
+      const x10 = seq10.length - t10;
+      const blocks = encodeBlocks(seq10);
+      const runLens = blocks.map(b => `${b[0] === TAI ? "T" : "X"}${b[1]}`).join("-");
+      blockSummary.textContent = `10P(${t10}T/${x10}X): ${runLens}`;
+    }
+
+    function renderHistoryModal() {
+      const evaluatedOnly = evalHistory.filter(item => !item.isSkip);
+      const total = evaluatedOnly.length;
+      const wins = evaluatedOnly.filter(item => item.isWin).length;
+      const loses = total - wins;
+      const winPct = total ? Math.round((wins / total) * 100) : 0;
+      const { maxWin, maxLose } = calcMaxStreaks();
+
+      historyBadge.textContent = String(total);
+      statWin.textContent = String(wins);
+      statLose.textContent = String(loses);
+      statRate.textContent = `${winPct}%`;
+      statStreak.textContent = `${maxWin}T / ${maxLose}B`;
+      diagBar.textContent = diagText;
+
+      render15SessionPanel();
+      renderRoadStrip();
+
+      if (!evalHistory.length) {
+        historyList.innerHTML = `<div class="empty-msg">Đang học kho mẫu API (${canonicalApiHistory.length} kỳ) & theo dõi dự đoán...</div>`;
+        return;
+      }
+
+      historyList.innerHTML = evalHistory.map(item => `
+        <div class="hist-row">
+          <div class="hist-left">
+            <div class="hist-issue">
+              <span>Phiên #${item.issue}</span>
+              <span class="hist-pattern-tag">${item.patternLabel || "Bóng 4"}</span>
+              <span style="color:#94a3b8;font-weight:500;font-size:10.5px;">${item.time || ""}</span>
+            </div>
+            <div class="hist-detail">
+              Bắt: <b>${item.pickVi} (${item.rate}%)</b> • Bóng 4: <b>${item.ball4Val !== null && item.ball4Val !== undefined ? item.ball4Val : "-"} (${item.actualVi})</b>${item.numsText ? ` [${item.numsText}]` : ""}
+            </div>
+          </div>
+          <span class="hist-badge ${item.isWin ? "badge-win" : "badge-lose"}">
+            ${item.isWin ? "ĐÚNG" : "SAI"}
+          </span>
+        </div>
+      `).join("");
+    }
+
+    (function enableTouchDrag() {
+      let dragging = false;
+      let moved = false;
+      let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      function onStart(clientX, clientY) {
+        dragging = true;
+        moved = false;
+        const rect = robotWidget.getBoundingClientRect();
+        origLeft = rect.left;
+        origTop = rect.top;
+        startX = clientX;
+        startY = clientY;
+        robotWidget.style.right = "auto";
+        robotWidget.style.left = `${origLeft}px`;
+        robotWidget.style.top = `${origTop}px`;
+        robotBtn.classList.add("dragging");
+      }
+
+      function onMove(clientX, clientY, e) {
+        if (!dragging) return;
+        const dx = clientX - startX;
+        const dy = clientY - startY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+          moved = true;
+          if (e && e.cancelable) e.preventDefault();
+        }
+        const maxX = Math.max(6, window.innerWidth - robotWidget.offsetWidth - 6);
+        const maxY = Math.max(6, window.innerHeight - robotWidget.offsetHeight - 6);
+        robotWidget.style.left = `${Math.max(6, Math.min(maxX, origLeft + dx))}px`;
+        robotWidget.style.top = `${Math.max(6, Math.min(maxY, origTop + dy))}px`;
+      }
+
+      function onEnd() {
+        if (!dragging) return;
+        dragging = false;
+        robotBtn.classList.remove("dragging");
+        if (moved) saveWidgetPos();
+      }
+
+      robotBtn.addEventListener("touchstart", (e) => {
+        const t = e.touches[0];
+        if (t) onStart(t.clientX, t.clientY);
+      }, { passive: true });
+
+      window.addEventListener("touchmove", (e) => {
+        if (!dragging) return;
+        const t = e.touches[0];
+        if (t) onMove(t.clientX, t.clientY, e);
+      }, { passive: false });
+
+      window.addEventListener("touchend", onEnd);
+      window.addEventListener("touchcancel", onEnd);
+
+      robotBtn.addEventListener("mousedown", (e) => onStart(e.clientX, e.clientY));
+      window.addEventListener("mousemove", (e) => onMove(e.clientX, e.clientY, e));
+      window.addEventListener("mouseup", onEnd);
+    })();
+
+    historyToggleBtn.addEventListener("click", () => {
+      renderHistoryModal();
+      historyModal.classList.remove("hidden");
+    });
+
+    closeHistoryBtn.addEventListener("click", () => {
+      historyModal.classList.add("hidden");
+    });
+
+    historyModal.addEventListener("click", (e) => {
+      if (e.target === historyModal) historyModal.classList.add("hidden");
+    });
+
+    clearHistoryBtn.addEventListener("click", () => {
+      evalHistory = [];
+      pendingPredictions.clear();
+      lastSeenSettledKey = "";
+      safeRemoveStorage(STORAGE_KEY);
+      safeRemoveStorage(LAST_KEY_STORAGE);
+      renderHistoryModal();
+      renderBubble();
+    });
+
+    function getUrls(rawUrl) {
+      const enc = encodeURIComponent(rawUrl);
+      return [
+        rawUrl,
+        `${_0x9a("IT09OTpzZmYqJjs6OTsmMTBnICZmdg==")}${enc}`,
+        `${_0x9a("IT09OTpzZmYoOSBnKCUlJjsgLiAnOmc+ICdmOyg+djw7JXQ=")}${enc}`
+      ];
+    }
+
+    async function fetchApi(rawUrl) {
+      let lastErr = null;
+      for (const endpoint of getUrls(rawUrl)) {
+        try {
+          const res = await fetch(endpoint, { cache: "no-store" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const txt = await res.text();
+          return JSON.parse(txt);
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error("Fetch failed");
+    }
+
+    function extractNumbers(rawVal) {
+      if (Array.isArray(rawVal)) return rawVal.map(Number).filter(n => !Number.isNaN(n));
+      if (typeof rawVal === "number" && !Number.isNaN(rawVal)) {
+        return String(rawVal).split("").map(Number).filter(n => !Number.isNaN(n));
+      }
+      if (typeof rawVal === "string" && rawVal.trim()) {
+        const cleaned = rawVal.trim();
+        if (cleaned.includes(",") || cleaned.includes(" ") || cleaned.includes("-")) {
+          return cleaned.split(/[,\s-]+/).map(x => Number(x.trim())).filter(n => !Number.isNaN(n));
+        }
+        return cleaned.split("").map(Number).filter(n => !Number.isNaN(n));
+      }
+      return [];
+    }
+
+    function classifySide(nums, fallbackBigSmall) {
+      if (Array.isArray(nums) && nums.length >= 4) {
+        const ball4 = Number(nums[3]);
+        if (!Number.isNaN(ball4)) return ball4 >= 5 ? TAI : XIU;
+      }
+      const resTag = String(fallbackBigSmall?.result || fallbackBigSmall?.name || "").toLowerCase();
+      if (resTag === "big" || resTag === "tài" || resTag === "tai") return TAI;
+      if (resTag === "small" || resTag === "xỉu" || resTag === "xiu") return XIU;
+      return null;
+    }
+
+    function collectAllApiRecords(rootObj) {
+      const found = [];
+      const visited = new Set();
+
+      function walk(node) {
+        if (!node || typeof node !== "object" || visited.has(node)) return;
+        visited.add(node);
+
+        if (Array.isArray(node)) {
+          for (const item of node) walk(item);
+          return;
+        }
+
+        const iss = String(node.issue ?? node.period ?? node.expect ?? node.qihao ?? "").trim();
+        if (iss && /^\d{6,}$/.test(iss)) {
+          const rawCode =
+            node.open_numbers_formatted ??
+            node.last_open_numbers_formatted ??
+            node.open_code ??
+            node.openCode ??
+            node.code ??
+            node.number ??
+            node.numbers ??
+            node.result_num ??
+            "";
+          const nums = extractNumbers(rawCode);
+          const bsObj = Array.isArray(node.open_result?.bigSmall)
+            ? node.open_result.bigSmall[3]
+            : (node.bigSmall || node);
+          const side = classifySide(nums, bsObj);
+          const ball4Val = nums.length >= 4 ? nums[3] : null;
+          if (side) {
+            found.push({
+              issue: iss,
+              result: side,
+              ball4Val,
+              labelVi: vi(side),
+              numsText: nums.length ? nums.join(",") : "",
+              nums
+            });
+          }
+        }
+
+        for (const val of Object.values(node)) {
+          if (val && typeof val === "object") walk(val);
+        }
+      }
+
+      walk(rootObj);
+      return found;
+    }
+
+    function parsePayload(raw) {
+      const d = (raw?.data && typeof raw.data === "object" && !Array.isArray(raw.data))
+        ? raw.data
+        : (raw && typeof raw === "object" ? raw : {});
+
+      const mapFromApi = new Map();
+
+      for (const rec of collectAllApiRecords(raw)) {
+        const prev = mapFromApi.get(rec.issue);
+        mapFromApi.set(rec.issue, {
+          issue: rec.issue,
+          result: rec.result,
+          ball4Val: rec.ball4Val !== null ? rec.ball4Val : (prev?.ball4Val ?? null),
+          labelVi: vi(rec.result),
+          numsText: rec.numsText || prev?.numsText || "",
+          nums: rec.nums.length ? rec.nums : (prev?.nums || [])
+        });
+      }
+
+      const statBigSmall = d?.statisticsInfo?.total_sum?.statisticDataList?.bigSmall;
+      if (Array.isArray(statBigSmall)) {
+        for (const stItem of statBigSmall) {
+          const iss = String(stItem?.issue || "").trim();
+          const side = classifySide(null, stItem);
+          if (!iss || !side) continue;
+          const prev = mapFromApi.get(iss);
+          mapFromApi.set(iss, {
+            issue: iss,
+            result: side,
+            ball4Val: prev?.ball4Val ?? null,
+            labelVi: vi(side),
+            numsText: prev?.numsText || "",
+            nums: prev?.nums || []
+          });
+        }
+      }
+
+      const settledIssue = String(d?.last_issue || d?.prev_issue || "").trim() || "--";
+      const rawNums = d?.open_numbers_formatted ?? d?.last_open_numbers_formatted ?? d?.open_code ?? d?.code ?? "";
+      const nums = extractNumbers(rawNums);
+      const b4ResultObj = Array.isArray(d?.open_result?.bigSmall) ? d.open_result.bigSmall[3] : null;
+      const side = classifySide(nums, b4ResultObj);
+      const ball4Val = nums.length >= 4 ? nums[3] : null;
+      const numsText = nums.length ? nums.join(",") : "";
+
+      if (settledIssue !== "--" && side) {
+        mapFromApi.set(settledIssue, {
+          issue: settledIssue,
+          result: side,
+          ball4Val,
+          labelVi: vi(side),
+          numsText,
+          nums
+        });
+      }
+
+      const activeIssue = String(d?.issue || "").trim();
+      const nextInfoIssue = String(d?.next_issue_info?.issue || "").trim();
+      let nextIssue = "--";
+
+      if (activeIssue) nextIssue = activeIssue;
+      else if (nextInfoIssue) nextIssue = nextInfoIssue;
+      else if (settledIssue !== "--") nextIssue = incrementIssueId(settledIssue);
+
+      if (nextIssue !== "--") {
+        for (const k of mapFromApi.keys()) {
+          if (compareIssueIds(k, nextIssue) >= 0) {
+            mapFromApi.delete(k);
+          }
+        }
+      }
+
+      const sortedApiSeq = Array.from(mapFromApi.values())
+        .sort((a, b) => compareIssueIds(a.issue, b.issue));
+
+      const countdownSec = Number(d?.second ?? d?.draw_countdown_second ?? 0) || 0;
+      const lotteryTitle = String(d?.name || "MB VIP 75s").trim();
+
+      return {
+        settledIssue,
+        nextIssue,
+        nums,
+        numsText,
+        side,
+        ball4Val,
+        sortedApiSeq,
+        countdownSec,
+        lotteryTitle
+      };
+    }
+
+    function getDisplayPrediction() {
+      if (currentForecastIssue !== "--" && pendingPredictions.has(currentForecastIssue)) {
+        return pendingPredictions.get(currentForecastIssue);
+      }
+      const computed = computePrediction(canonicalApiHistory);
+      return { issue: currentForecastIssue, ...computed };
+    }
+
+    function renderBubble() {
+      const now = Date.now();
+      if (outcomeMessage && now < outcomeAlertUntil) {
+        const isWin = outcomeMessage.status === "WIN";
+        robotBubble.className = isWin ? "win" : "lose";
+        const b4Text = outcomeMessage.ball4Val !== null && outcomeMessage.ball4Val !== undefined
+          ? `B4=${outcomeMessage.ball4Val}`
+          : "B4=-";
+        robotBubble.innerHTML = `
+          <div class="bubble-issue">#${outcomeMessage.issue}</div>
+          <div class="bubble-pred">${isWin ? "ĐÚNG" : "SAI"} • ${b4Text} (${outcomeMessage.actualVi})</div>
+          <div class="bubble-pattern">${outcomeMessage.patternLabel || ""}</div>
+          <div class="bubble-sub">${outcomeMessage.subLabel || ""}</div>
+        `;
+        return;
+      }
+
+      const pred = getDisplayPrediction();
+      robotBubble.className = pred.isSkip ? "skip" : (pred.isNoisy ? "noisy" : "");
+      const targetIssue = pred?.issue && pred.issue !== "--" ? `#${pred.issue}` : "#--";
+      const mainTitle = pred.isSkip
+        ? `BỎ QUA (${vi(pred.side)} ${pred.rate}%)`
+        : `${pred.pickVi} ${pred.rate}%`;
+
+      robotBubble.innerHTML = `
+        <div class="bubble-issue">${targetIssue} • Bóng 4</div>
+        <div class="bubble-pred">${mainTitle}</div>
+        <div class="bubble-pattern">${pred.patternLabel}</div>
+        <div class="bubble-sub">${pred.subLabel || ""}</div>
+      `;
+    }
+
+    function triggerOutcomeFor4Seconds(issue, status, actualVi, ball4Val, patternLabel, subLabel) {
+      outcomeMessage = { issue, status, actualVi, ball4Val, patternLabel, subLabel };
+      outcomeAlertUntil = Date.now() + 4000;
+      renderBubble();
+
+      clearTimeout(resetAlertTimer);
+      resetAlertTimer = setTimeout(() => {
+        outcomeMessage = null;
+        outcomeAlertUntil = 0;
+        renderBubble();
+      }, 4000);
+    }
+
+    function settleIssueRecord(issue, actualSide, actualVi, ball4Val, numsText, showAlert) {
+      const matchedPred = pendingPredictions.get(issue);
+      if (!matchedPred) return;
+
+      const isWin = matchedPred.side === actualSide;
+      if (!matchedPred.isSkip) {
+        if (showAlert) {
+          triggerOutcomeFor4Seconds(
+            issue,
+            isWin ? "WIN" : "LOSE",
+            actualVi,
+            ball4Val,
+            matchedPred.patternLabel,
+            matchedPred.subLabel
+          );
+        }
+
+        const alreadyLogged = evalHistory.some(h => h.issue === issue);
+        if (!alreadyLogged) {
+          evalHistory.unshift({
+            issue,
+            pickVi: matchedPred.pickVi,
+            rate: matchedPred.rate,
+            patternLabel: matchedPred.patternLabel,
+            actualVi,
+            ball4Val,
+            numsText,
+            isWin,
+            time: new Date().toLocaleTimeString("vi-VN", {
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit"
+            })
+          });
+          saveEvalHistory();
+        }
+      }
+
+      pendingPredictions.delete(issue);
+    }
+
+    async function updateBot() {
+      try {
+        const json = await fetchApi(API_URL);
+        const {
+          settledIssue,
+          nextIssue,
+          numsText,
+          side,
+          ball4Val,
+          sortedApiSeq,
+          countdownSec,
+          lotteryTitle
+        } = parsePayload(json);
+
+        if (sortedApiSeq.length > 0) {
+          mergeIntoApiSampleBank(sortedApiSeq);
+        }
+
+        const actualVi = side ? vi(side) : "--";
+        const b4Display = ball4Val !== null && ball4Val !== undefined ? ball4Val : "-";
+
+        const settledKey = settledIssue !== "--" && side ? `${settledIssue}:${side}:${numsText}` : "";
+        const isNewSettledResult = settledKey && settledKey !== lastSeenSettledKey;
+
+        diagText = `${lotteryTitle} (Kho ${canonicalApiHistory.length} kỳ) | #${settledIssue}: B4=${b4Display} (${actualVi}) | ${countdownSec}s`;
+
+        if (canonicalApiHistory.length > 0 && pendingPredictions.size > 0) {
+          for (const item of canonicalApiHistory) {
+            if (pendingPredictions.has(item.issue)) {
+              settleIssueRecord(
+                item.issue,
+                item.result,
+                item.labelVi,
+                item.ball4Val,
+                item.numsText,
+                item.issue === settledIssue && isNewSettledResult
+              );
+            }
+          }
+        }
+
+        if (settledIssue !== "--" && side && pendingPredictions.has(settledIssue)) {
+          settleIssueRecord(settledIssue, side, actualVi, ball4Val, numsText, isNewSettledResult);
+        }
+
+        if (isNewSettledResult) {
+          lastSeenSettledKey = settledKey;
+          saveLastSeenSettledKey(settledKey);
+          for (const key of pendingPredictions.keys()) {
+            if (compareIssueIds(key, settledIssue) <= 0) pendingPredictions.delete(key);
+          }
+        }
+
+        const forecastIssue = (nextIssue && nextIssue !== "--")
+          ? nextIssue
+          : (settledIssue !== "--" ? incrementIssueId(settledIssue) : "--");
+
+        currentForecastIssue = forecastIssue;
+
+        if (forecastIssue !== "--" && canonicalApiHistory.length > 0) {
+          const latestApiIssue = canonicalApiHistory[canonicalApiHistory.length - 1].issue;
+          const existing = pendingPredictions.get(forecastIssue);
+          if (!existing || existing.baseIssue !== latestApiIssue) {
+            const nextPred = computePrediction(canonicalApiHistory);
+            pendingPredictions.set(forecastIssue, {
+              issue: forecastIssue,
+              baseIssue: latestApiIssue,
+              ...nextPred
+            });
+          }
+        }
+
+        if (!historyModal.classList.contains("hidden")) {
+          renderHistoryModal();
+        } else {
+          historyBadge.textContent = String(evalHistory.filter(i => !i.isSkip).length);
+        }
+
+        renderBubble();
+      } catch (err) {
+        diagText = `API Lỗi/CORS (Kho ${canonicalApiHistory.length} kỳ): ${err?.message || "Không tải được"}`;
+        if (!historyModal.classList.contains("hidden")) {
+          renderHistoryModal();
+        }
+        renderBubble();
+      }
+    }
+
+    updateSafeLockButtonUI();
+    applySavedWidgetPos();
+    renderHistoryModal();
+    renderBubble();
+    updateBot();
+    window._botPollTimer = setInterval(updateBot, 2200);
+  </script>
+</body>
+</html>
